@@ -1,7 +1,9 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
+  clearHistoryFields,
   fresh,
+  historyRequest,
   id,
   initial,
   row,
@@ -12,7 +14,7 @@ import {
   type Result,
   type Row,
 } from "./model";
-import { execute, prepare, RequestError } from "./request";
+import { execute, formatBody, prepare, RequestError } from "./request";
 import { isExtension, load, permit, persist } from "./api";
 import { messages, type MessageKey, type Translate } from "./i18n";
 import "./style.css";
@@ -185,6 +187,7 @@ function App() {
         dataRef.current = d;
         setData(d);
         setReady(true);
+        if (clearHistoryFields(d) !== d) change(clearHistoryFields);
       })
       .catch(() => {
         setStorageFailed(true);
@@ -299,7 +302,7 @@ function App() {
         const entry = {
           id: id(),
           at: new Date().toISOString(),
-          request: sanitized(draft),
+          request: historyRequest(draft),
           summary,
         };
         change((d) => ({ ...d, history: [entry, ...d.history].slice(0, 100) }));
@@ -316,14 +319,13 @@ function App() {
         e.id === selectedEnv?.id ? { ...e, ...p } : e,
       ),
     }));
-  let responseText = result?.body || "";
-  if (result && responseView === "pretty") {
-    try {
-      responseText = JSON.stringify(JSON.parse(result.body), null, 2);
-    } catch {
-      /* Plain text remains raw. */
-    }
-  }
+  const responseText = useMemo(
+    () =>
+      result && responseView === "pretty"
+        ? formatBody(result)
+        : result?.body || "",
+    [result, responseView],
+  );
   const save = async (e: React.FormEvent) => {
     e.preventDefault();
     const saved = sanitized(

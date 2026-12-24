@@ -238,6 +238,18 @@ try {
     assert.equal(r.headers["x-custom"], "reqster");
     assert.equal(JSON.parse(r.body).hello, "世界");
   });
+  if (target === "chrome")
+    await check("Typing does not format the response again", async () => {
+      await driver.executeScript(
+        "const original=JSON.stringify;window.formatCalls=0;JSON.stringify=(...args)=>{if(args[2]===2)window.formatCalls++;return original(...args);};",
+      );
+      const calls = () => driver.executeScript("return window.formatCalls");
+      await send();
+      assert.equal(await calls(), 1);
+      await input('[aria-label="Value 1"]', "reqster2");
+      assert.equal(await calls(), 1);
+      await input('[aria-label="Value 1"]', "reqster");
+    });
   await check("Response views, clipboard and download", async () => {
     await clickText("Raw");
     const raw = await (await find('[data-testid="response-body"]')).getText();
@@ -387,6 +399,10 @@ try {
         async () => !(await driver.findElements(By.css("dialog"))).length,
         3000,
       );
+      // Put form values into the stored data as an earlier version would have.
+      await driver.executeAsyncScript(
+        `const done=arguments[arguments.length-1];const storage=(typeof browser==='undefined'?chrome:browser).storage.local;storage.get('reqster').then(({reqster})=>{const fields=[{id:'f',enabled:true,key:'comment',value:'earlier'}];reqster.requests[0].fields=fields;reqster.history[0].request.fields=fields;return storage.set({reqster});}).then(()=>done());`,
+      );
       await driver.navigate().refresh();
       await driver.wait(until.elementLocated(By.css(".saved-request")), 5000);
       await (await find(".saved-request")).click();
@@ -398,10 +414,13 @@ try {
         `const done=arguments[arguments.length-1];(typeof browser==='undefined'?chrome:browser).storage.local.get('reqster').then(done);`,
       );
       assert(stored.reqster.history.length > 0);
+      assert.equal(stored.reqster.requests[0].fields[0].value, "earlier");
+      assert.equal(stored.reqster.history[0].request.fields[0].key, "comment");
       for (const h of stored.reqster.history) {
         assert.equal(h.request.token, "");
         assert.equal(h.request.password, "");
         assert.equal(h.request.body, "");
+        assert(h.request.fields.every((r) => r.value === ""));
         assert(!("body" in h));
       }
     },

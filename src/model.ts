@@ -79,7 +79,20 @@ export const initial = (): Data => ({
   settings: { language: "ja", environmentId: "" },
 });
 const sensitive =
-  /(authorization|cookie|token|secret|password|api[-_]?key|credential)/i;
+  /authorization|cookie|token|secret|password|passwd|pwd|api[-_]?key|credential|signature|session|jwt/i;
+// Short names count only as whole words, so "monkey" and "design" are kept.
+const sensitiveWord = /(?<![a-z])(key|code|sig|sid)(?![a-z])/i;
+const isSensitive = (name: string) =>
+  sensitive.test(name) ||
+  sensitiveWord.test(
+    name.replace(/[a-z\d](?=[A-Z])|[A-Z](?=[A-Z][a-z])/g, "$& "),
+  );
+function withoutUserInfo(url: string) {
+  // A URL that cannot be parsed has no reliable host boundary: cut through the last "@".
+  if (!url.includes("{{") && !URL.canParse(url))
+    return url.replace(/^(\s*https?:[/\\]*).*@/is, "$1");
+  return url.replace(/^(\s*https?:[/\\]*|[^/\\?#]*:[/\\]{2})[^/\\?#]*@/i, "$1");
+}
 export function sanitized(
   d: RequestDraft,
   includeSecrets = false,
@@ -88,13 +101,12 @@ export function sanitized(
     const { file, ...rest } = r;
     return {
       ...rest,
-      value:
-        !includeSecrets && (r.secret || sensitive.test(r.key)) ? "" : r.value,
+      value: !includeSecrets && (r.secret || isSensitive(r.key)) ? "" : r.value,
     };
   };
   let url = d.url;
   if (!includeSecrets) {
-    url = url.replace(/(https?:\/\/)[^/@]+@/, "$1").split("#")[0];
+    url = withoutUserInfo(url).split("#")[0];
     url = url.replace(/([?&])([^=&#]+)=([^&#]*)/g, (match, sep, key) => {
       let decoded = key;
       try {
@@ -102,7 +114,7 @@ export function sanitized(
       } catch {
         /* Retain malformed names without throwing. */
       }
-      return sensitive.test(decoded) ? `${sep}${key}=` : match;
+      return isSensitive(decoded) ? `${sep}${key}=` : match;
     });
   }
   return {
@@ -115,5 +127,27 @@ export function sanitized(
     password: includeSecrets ? d.password : "",
     token: includeSecrets ? d.token : "",
     body: includeSecrets ? d.body : "",
+  };
+}
+export function historyRequest(d: RequestDraft): RequestDraft {
+  const request = sanitized(d);
+  return {
+    ...request,
+    fields: request.fields.map((r) => ({ ...r, value: "" })),
+  };
+}
+// Earlier versions kept form values in history. Returns the same object when nothing changes.
+export function clearHistoryFields(data: Data): Data {
+  if (!data.history.some((h) => h.request.fields.some((r) => r.value)))
+    return data;
+  return {
+    ...data,
+    history: data.history.map((h) => ({
+      ...h,
+      request: {
+        ...h.request,
+        fields: h.request.fields.map((r) => ({ ...r, value: "" })),
+      },
+    })),
   };
 }

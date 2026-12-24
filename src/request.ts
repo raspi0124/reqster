@@ -28,7 +28,8 @@ export function prepare(d: RequestDraft, env?: Environment) {
   if (
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
-    url.password
+    url.password ||
+    url.hostname.includes("*")
   )
     throw new RequestError("invalidUrl");
   for (const r of d.query.filter((r) => r.enabled && r.key))
@@ -105,6 +106,31 @@ export function prepare(d: RequestDraft, env?: Environment) {
   };
 }
 export const MAX_BYTES = 5 * 1024 * 1024;
+export function formatBody({ body, size }: Pick<Result, "body" | "size">) {
+  if (size > 1024 * 1024) return body;
+  let value: unknown;
+  try {
+    value = JSON.parse(body);
+  } catch {
+    return body; // Plain text remains raw.
+  }
+  // Indentation grows with nesting, so estimate the formatted length first.
+  let length = body.length;
+  let depth = 0;
+  let quoted = false;
+  for (let i = 0; i < body.length; i++) {
+    const c = body[i];
+    if (quoted && c === "\\") i++;
+    else if (c === '"') quoted = !quoted;
+    else if (!quoted && "[]{},".includes(c)) {
+      if (c === "[" || c === "{") depth++;
+      if (c === "]" || c === "}") depth--;
+      length += 1 + 2 * depth;
+      if (length > MAX_BYTES) return body;
+    }
+  }
+  return JSON.stringify(value, null, 2);
+}
 export async function execute(
   prepared: ReturnType<typeof prepare>,
   signal: AbortSignal,

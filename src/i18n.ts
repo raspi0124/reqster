@@ -65,7 +65,7 @@ export const messages = {
     saveRequest: "リクエストを保存",
     includeSecrets: "秘密情報も保存する",
     secretsHint:
-      "無効時は認証情報、秘密指定の値、既知の機密ヘッダー・パラメーター、本文を除外します。保存先はこのブラウザのみです（暗号化なし）。",
+      "無効時は認証情報、秘密指定の値、名前から機密と分かる値、JSON・テキスト本文を除外します。その他のフォーム値は残ります。保存先はこのブラウザのみです（暗号化なし）。",
     saved: "保存しました",
     deleteTitle: "削除しますか？",
     deleteHint: "この操作は元に戻せません。",
@@ -74,7 +74,8 @@ export const messages = {
     preview:
       "プレビューでは送信・保存できません。拡張機能として読み込んでください。",
     permissionDenied: "接続先へのアクセスが許可されませんでした。",
-    invalidUrl: "ユーザー情報を含まないHTTP / HTTPS URLを入力してください。",
+    invalidUrl:
+      "ユーザー情報や、ホスト名に「*」を含まないHTTP / HTTPS URLを入力してください。",
     undefinedVariable: "未定義の変数",
     invalidJson: "JSONの形式が正しくありません。",
     missingFile: "ファイルを選択してください",
@@ -90,7 +91,7 @@ export const messages = {
     limits:
       "ブラウザ制御のヘッダー変更、証明書エラー回避、リダイレクトには非対応です。HTMLはテキスト表示します。",
     historyHint:
-      "直近100件。認証情報と本文を除外し、応答本文は保存しません。任意の機密値には「秘密情報」を指定してください。",
+      "直近100件。認証情報、本文、フォームの値を除外し、応答本文は保存しません。クエリやヘッダーの機密値には「秘密情報」を指定してください。",
     restored: "リクエストを開きました",
     unsavedTitle: "編集中の内容を置き換えますか？",
     unsavedHint: "保存していない変更は失われます。",
@@ -173,7 +174,7 @@ export const messages = {
     saveRequest: "Save request",
     includeSecrets: "Include secrets",
     secretsHint:
-      "When off, authentication, marked secrets, known sensitive headers/parameters, and the body are removed. Stored only in this browser, without encryption.",
+      "When off, authentication, marked secrets, values with known sensitive names, and JSON/text bodies are removed. Other form values are kept. Stored only in this browser, without encryption.",
     saved: "Saved",
     deleteTitle: "Delete this item?",
     deleteHint: "This cannot be undone.",
@@ -182,7 +183,8 @@ export const messages = {
     preview:
       "Preview only. Load this as an extension to send and save requests.",
     permissionDenied: "Access to this host was not granted.",
-    invalidUrl: "Enter an HTTP / HTTPS URL without embedded credentials.",
+    invalidUrl:
+      "Enter an HTTP / HTTPS URL without embedded credentials or an asterisk in the host name.",
     undefinedVariable: "Undefined variable",
     invalidJson: "Invalid JSON body.",
     missingFile: "Select a file",
@@ -198,7 +200,7 @@ export const messages = {
     limits:
       "Browser-controlled headers, certificate bypass, and redirects are unsupported. HTML is displayed as text.",
     historyHint:
-      "Last 100 requests, without authentication or body. Response bodies are not saved. Mark any other sensitive values as Secret.",
+      "Last 100 requests, without authentication, body, or form values. Response bodies are not saved. Mark sensitive query and header values as Secret.",
     restored: "Request opened",
     unsavedTitle: "Replace your current changes?",
     unsavedHint: "Unsaved changes will be lost.",
