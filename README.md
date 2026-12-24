@@ -102,7 +102,7 @@ LinuxのE2EではFirefox / GeckodriverとChrome for Testing / ChromeDriverを使
 
 ## GitHub Actionsとリリース
 
-`main`へのpush・Pull Request・手動実行では、整形確認、型チェック、単体テスト、ビルド、配布物検査と両ブラウザのE2Eを実行します。成功したZIP・SHA-256チェックサム・実測ブラウザ情報は、Actionsの `release-packages` artifactから30日間ダウンロードできます。画面キャプチャは `test-evidence` に14日間保持します。
+`main`へのpush・Pull Request・手動実行では、整形確認、型チェック、単体テスト、ビルド、配布物検査を行い、別のジョブで、作成したZIPを両ブラウザのE2Eで確認します。ZIPとSHA-256チェックサムは、Actionsの `release-packages` artifactから30日間ダウンロードできます（E2Eの成否にかかわらず残ります）。実測ブラウザ情報と画面キャプチャは `test-evidence` に14日間保持します。
 
 リリースは `vX.Y.Z` タグのpushで公開します。版番号は `package.json` を基準に、manifest・ZIP名・E2Eの読み込み先へ共通で反映します。タグ、`package.json`、`package-lock.json` の版番号が一致しない場合や、テストが失敗した場合は公開しません。
 
@@ -119,13 +119,12 @@ git tag -a v0.1.1 -m "Reqster v0.1.1"
 git push origin main v0.1.1
 ```
 
-初回の `0.1.0` は版番号を上げず、コミット済みの状態で `v0.1.0` をタグ付けします。公開ジョブは検証ジョブの成果物をそのまま使い、チェックサムを再検査してから下書きReleaseへ添付し、すべて揃った後に公開します。公開済みの同名Releaseは上書きしません。公開途中で失敗した場合は残った下書きと実行ログを確認してください。
+初回の `0.1.0` は版番号を上げず、コミット済みの状態で `v0.1.0` をタグ付けします。公開ジョブは、E2Eの成功後に作成ジョブの成果物をそのまま使い、チェックサムを再検査してから下書きReleaseへ添付し、すべて揃った後に公開します。公開済みの同名Releaseは上書きしません。公開途中で失敗した場合は残った下書きと実行ログを確認してください。
 
 Releaseには以下を添付します。
 
 - `reqster-chrome-X.Y.Z.zip`
 - `reqster-firefox-X.Y.Z.zip`（未署名・一時読み込み用）
 - `SHA256SUMS`
-- `chrome-e2e.json` / `firefox-e2e.json`
 
 Firefoxの署名やブラウザストアへの提出は自動化していません。
