@@ -6,7 +6,7 @@ Firefox・Chromeで使える、ローカル保存型のAPIクライアント拡�
 
 ### Chrome
 
-1. `artifacts/reqster-chrome-0.1.0.zip` を展開します。
+1. `artifacts/reqster-chrome-0.1.1.zip` を展開します。
 2. `chrome://extensions` を開き、「デベロッパーモード」を有効にします。
 3. 「パッケージ化されていない拡張機能を読み込む」で、展開したフォルダを選びます。
 4. ツールバーの拡張機能メニューから **Reqster** をクリックします。
@@ -15,7 +15,7 @@ Firefox・Chromeで使える、ローカル保存型のAPIクライアント拡�
 
 ### Firefox
 
-1. `artifacts/reqster-firefox-0.1.0.zip` を展開します。
+1. `artifacts/reqster-firefox-0.1.1.zip` を展開します。
 2. `about:debugging#/runtime/this-firefox` を開きます。
 3. 「一時的なアドオンを読み込む」で、展開先の `manifest.json` を選びます。
 4. ツールバーの拡張機能メニューから **Reqster** をクリックします。
@@ -69,13 +69,13 @@ npm test
 npm run build
 ```
 
-ビルドは型チェック後に `dist/chrome`、`dist/firefox` と `artifacts/reqster-*-0.1.0.zip` を生成します。ランタイムのコードとスタイルはすべてZIP内に含まれます。
+ビルドは型チェック後に `dist/chrome`、`dist/firefox` と `artifacts/reqster-*-0.1.1.zip` を生成します。ランタイムのコードとスタイルはすべてZIP内に含まれます。
 
 ```sh
 npm run dev
 ```
 
-画面プレビューは `http://100.96.0.22:5173` です。プレビューでは送信・保存を無効にしています。通信や権限の動作確認には、ビルドを拡張として読み込んでください。
+画面プレビューは `http://127.0.0.1:5173` で、同じ端末からだけ開けます。別の端末から見るときだけ、待ち受けるアドレスを自分で指定して `DEV_HOST=<アドレス> npm run dev:remote` を実行します。そのアドレスに届く端末はすべて接続できるため、信頼できるネットワークだけで使い、終わったら止めてください。プレビューでは送信・保存を無効にしています。通信や権限の動作確認には、ビルドを拡張として読み込んでください。
 
 ```sh
 npm run format:check

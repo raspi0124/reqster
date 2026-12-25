@@ -4,7 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 100.96.0.22",
+    "dev": "vite",
+    "dev:remote": "vite --host \"${DEV_HOST:?Set DEV_HOST to the address to listen on}\"",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e.mjs",
