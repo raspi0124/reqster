@@ -107,7 +107,7 @@ export async function prepareRelease() {
 - Chrome: \`reqster-chrome-${version}.zip\` を展開し、\`chrome://extensions\` のデベロッパーモードから「パッケージ化されていない拡張機能を読み込む」で導入します。
 - Firefox: \`reqster-firefox-${version}.zip\` を展開し、\`about:debugging#/runtime/this-firefox\` で \`manifest.json\` を一時読み込みします。**未署名**のため、通常版への恒久インストールにはMozillaの署名が必要です。
 
-パッケージは単体テストと、Chrome / Firefoxへ実際の拡張を読み込むE2Eを通過してから公開されます。実測ブラウザバージョンとシナリオは添付の \`chrome-e2e.json\` / \`firefox-e2e.json\`、整合性確認には \`SHA256SUMS\` を参照してください。スクリーンショットはActionsの \`test-evidence\` artifactに14日間保持します。
+パッケージは単体テストと、Chrome / Firefoxへ実際の拡張を読み込むE2Eを通過してから公開されます。整合性確認には \`SHA256SUMS\` を参照してください。実測ブラウザバージョン・シナリオとスクリーンショットはActionsの \`test-evidence\` artifactに14日間保持します。
 
 デスクトップ向けです。Windows / macOS、旧ブラウザ、モバイルでの実機検証は含みません。機能・保存データの扱い・制限はリポジトリのREADMEを参照してください。
 `,

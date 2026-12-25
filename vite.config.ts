@@ -4,5 +4,5 @@ export default defineConfig({
   plugins: [react()],
   base: "./",
   build: { outDir: "dist/ui" },
-  server: { host: "100.96.0.22" },
+  server: { host: "127.0.0.1" },
 });

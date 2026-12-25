@@ -1,6 +1,20 @@
 import { describe, it, expect, afterEach, vi } from "vitest";
-import { fresh, row, sanitized, type Environment } from "../src/model";
-import { prepare, execute, expand, MAX_BYTES } from "../src/request";
+import {
+  clearHistoryFields,
+  fresh,
+  historyRequest,
+  initial,
+  row,
+  sanitized,
+  type Environment,
+} from "../src/model";
+import {
+  prepare,
+  execute,
+  expand,
+  formatBody,
+  MAX_BYTES,
+} from "../src/request";
 const request = () => ({ ...fresh(), url: "https://example.test/path" });
 const env: Environment = {
   id: "dev",
@@ -56,6 +70,8 @@ describe("request construction", () => {
     "ftp://example.test",
     "https://user:pass@example.test",
     "no url",
+    "https://*.example.test",
+    "https://%2A.example.test",
   ])("rejects invalid URL %s", (url) =>
     expect(() => prepare({ ...request(), url })).toThrow("invalidUrl"),
   );
@@ -179,6 +195,76 @@ describe("local data privacy", () => {
     expect(s.token).toBe("secret");
     expect(s.body).toBe("body");
     expect(s.fields[0].file).toBeUndefined();
+  });
+});
+describe("saved names, URLs, and history", () => {
+  const values = (keys: string[]) =>
+    sanitized({
+      ...request(),
+      query: keys.map((key) => ({ ...row(), key, value: "v" })),
+    }).query.map((r) => r.value);
+  it("matches whole short words and longer names", () => {
+    const matched =
+      "passwd pwd key sig signature session sid jwt code accessKey AWSKey auth_code sessionId";
+    expect(values(matched.split(" ")).join("")).toBe("");
+    const kept = "monkey keyboard design inside barcode encoded page";
+    expect(values(kept.split(" "))).toEqual(Array(7).fill("v"));
+    expect(
+      sanitized({ ...request(), url: "https://example.test/?sig=a&page=2" })
+        .url,
+    ).toBe("https://example.test/?sig=&page=2");
+  });
+  it.each([
+    ["HTTPS://user:pass@host.test/a", "HTTPS://host.test/a"],
+    ["https://user:p@ss@host.test/a@b", "https://host.test/a@b"],
+    ["https://user:p/a#s?s@host.test/a", "https://host.test/a"],
+    ["https://user:p@ss@{{host}}/{{id}}", "https://{{host}}/{{id}}"],
+    ["{{scheme}}://user:pass@host.test/a@b", "{{scheme}}://host.test/a@b"],
+    ["https://host.test/a@b?q=c@d", "https://host.test/a@b?q=c@d"],
+    ["{{base}}/a@b?u=https://c@d", "{{base}}/a@b?u=https://c@d"],
+  ])("keeps only the address of %s", (url, expected) =>
+    expect(sanitized({ ...request(), url }).url).toBe(expected),
+  );
+  it("keeps form field names but not values in history", () => {
+    const fields = [{ ...row(), key: "comment", value: "hello" }];
+    const d = { ...request(), fields };
+    expect(historyRequest(d).fields).toEqual([{ ...fields[0], value: "" }]);
+    expect(sanitized(d).fields).toEqual(fields);
+  });
+  it("clears only form values from existing history", () => {
+    const d = {
+      ...request(),
+      query: [{ ...row(), key: "page", value: "2" }],
+      fields: [{ ...row(), key: "comment", value: "hello" }],
+    };
+    const entry = { id: "1", at: "2026-01-01", request: d, summary: "200" };
+    const data = { ...initial(), requests: [d], history: [entry] };
+    const cleared = clearHistoryFields(data);
+    expect(cleared).toEqual({
+      ...data,
+      history: [
+        {
+          ...entry,
+          request: { ...d, fields: [{ ...d.fields[0], value: "" }] },
+        },
+      ],
+    });
+    expect(clearHistoryFields(cleared)).toBe(cleared);
+  });
+});
+describe("response formatting", () => {
+  const format = (body: string) => formatBody({ body, size: body.length });
+  it("formats JSON and leaves other text unchanged", () => {
+    expect(format('{"a":["[\\"{",1]}')).toBe(
+      '{\n  "a": [\n    "[\\"{",\n    1\n  ]\n}',
+    );
+    expect(format("plain")).toBe("plain");
+  });
+  it("leaves large or deeply nested JSON unchanged", () => {
+    const large = JSON.stringify(["x".repeat(1024 * 1024)]);
+    expect(format(large)).toBe(large);
+    const deep = "[".repeat(5000) + "]".repeat(5000);
+    expect(format(deep)).toBe(deep);
   });
 });
 describe("response reading", () => {

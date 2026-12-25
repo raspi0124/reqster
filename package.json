@@ -1,10 +1,11 @@
 {
   "name": "reqster",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite --host 100.96.0.22",
+    "dev": "vite",
+    "dev:remote": "vite --host \"${DEV_HOST:?Set DEV_HOST to the address to listen on}\"",
     "build": "tsc --noEmit && node scripts/build.mjs",
     "test": "vitest run",
     "test:e2e": "node scripts/e2e.mjs",
@@ -31,7 +32,7 @@
     "puppeteer": "^25.12.0",
     "selenium-webdriver": "^4.32.0",
     "typescript": "^5.8.0",
-    "vite": "^6.3.0",
-    "vitest": "^5.0.2"
+    "vite": "^6.4.6",
+    "vitest": "^5.0.3"
   }
 }

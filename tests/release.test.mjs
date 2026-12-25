@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { describe, it, expect } from "vitest";
 import { zipSync, strToU8 } from "fflate";
 import { validateVersion, validatePackage } from "../scripts/release.mjs";
@@ -100,5 +101,19 @@ describe("release archive validation", () => {
   it("rejects mismatched browser backgrounds", () => {
     const { files } = fixture("firefox");
     expect(() => validatePackage(pack(files), "chrome", version)).toThrow();
+  });
+});
+describe("release workflow", () => {
+  it("packages separately from browser tests and publishes only that artifact", async () => {
+    const text = await readFile(".github/workflows/ci.yml", "utf8");
+    const [, packaging, , publishing] = text.split(
+      /^  (?:package|e2e|release):$/m,
+    );
+    expect(packaging).toContain("id: packages");
+    expect(packaging).not.toMatch(/setup:browsers|test:e2e|cache:/);
+    expect(publishing).toContain("needs: [package, e2e]");
+    expect(publishing).toContain(
+      "artifact-ids: ${{ needs.package.outputs.packages }}",
+    );
   });
 });
